@@ -1,0 +1,55 @@
+
+import argparse
+from datetime import datetime
+
+from scapy.all import sniff,IP,TCP,UDP , ICMP , Raw
+
+def format_payload(raw_bytes , max_len=80):
+    try:
+        text = raw_bytes.decode("utf-8", errors="replace")
+    except Exception:
+        text = repr(raw_bytes)
+    text = text.replace("\n","\\n").replace("\r","\\r")
+    if len(text)>max_len:
+        text = text[:max_len] + "..."
+    return text
+    
+def describe_protocol(pkt):
+    """Return a human-readable protocol name and any relevant port info."""
+    try :
+        text = raw_bytes.decode("utf-8", errors="replace")
+    except Exception:
+        text =repr(raw_bytes)
+    text = text.replace("\n","\\n").replace("\r","\\r")
+    if len(text)> max_len:
+        text = text[:max_len] + "..."
+        
+def handle_packet(pkt):
+    """Callback executed for every capture packer"""
+    if not pkt.haslayer(IP):
+        return # skip non-IP traffic
+    ip_layer = pkt[IP]
+    proto_name , port_info = describe_protocol(pkt)
+    timestamp = datetime.now().strftime("%H:%M:%S")
+    
+    print(f"[{timestamp}] {proto_name:5} {ip_layer.src:15} -> {ip_layer.dst:15} {port_info}")
+    if pkt.haslayer(Raw):
+        payload = bytes(pkt[Raw].load)
+        print(f" Payload ({len(payload)} bytes): {format_payload(payload)}")
+    print("_" * 70)
+    
+    try:
+        sniff(
+            iface=args.interface,
+            filter=args.filter or None,
+            prn=handle_packet,
+            count=args.count,
+            store=False,)
+            
+    except PermissionError :
+        print("\nError : Premission denied. Try running with sudo/administrator privileges")
+    except KeyboardInterrupt:
+        print("\nCapture stopped by user.")
+        
+if __name__ == "_main_":
+    main()
